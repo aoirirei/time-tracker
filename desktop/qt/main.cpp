@@ -242,10 +242,22 @@ class Window : public QMainWindow {
         if(isTask&&!existing&&projects.isEmpty()){message("Сначала создайте проект.");return;}
         auto *d=new QDialog(this);d->setAttribute(Qt::WA_DeleteOnClose);d->setWindowTitle(isTask?"Задача":"Проект"); d->setMinimumWidth(450);
         auto *f=new QFormLayout(d); auto *name=new QLineEdit(str(data,isTask?"title":"name"),d); name->setMaxLength(200); f->addRow("Название",name);
-        auto *complete=new QCheckBox("Завершено",d);complete->setChecked(data["is_completed"].toBool()); if(existing)f->addRow(complete);
-        auto *project=new QComboBox(d);for(auto v:projects) project->addItem(str(v.toObject(),"name"),v.toObject()["id"].toString());
-        if(isTask&&!existing)f->addRow("Проект",project);
+        QCheckBox *complete = nullptr;
+        if (existing) {
+            complete = new QCheckBox("Завершено", d);
+            complete->setChecked(data["is_completed"].toBool());
+            f->addRow(complete);
+        }
+        QComboBox *project = nullptr;
+        if (isTask && !existing) {
+            project = new QComboBox(d);
+            for (auto v : projects)
+                project->addItem(str(v.toObject(), "name"), v.toObject()["id"].toString());
+            f->addRow("Проект", project);
+        }
         auto *b=new QDialogButtonBox(QDialogButtonBox::Save|QDialogButtonBox::Cancel,d);f->addRow(b);
+        b->button(QDialogButtonBox::Save)->setText("Сохранить");
+        b->button(QDialogButtonBox::Cancel)->setText("Отмена");
         connect(b,&QDialogButtonBox::rejected,d,&QDialog::reject);
         QString path=existing?(isTask?"/tasks/":"/projects/")+str(data,"id"):"/projects";
         if(existing){auto *del=b->addButton("Удалить",QDialogButtonBox::DestructiveRole);connect(del,&QPushButton::clicked,d,[=, this]{remove(path,d);});}
@@ -263,12 +275,15 @@ class Window : public QMainWindow {
         auto *choice=new QComboBox(d);for(auto v:tasks){auto t=v.toObject();if(!t["is_completed"].toBool())choice->addItem(str(t,"title")+" · "+projectName(str(t,"project_id")),t["id"].toString());}
         if(!existing&&choice->count()==0){d->deleteLater();message("Сначала создайте незавершённую задачу.");return;}
         if(!existing)f->addRow("Задача",choice);
+        else choice->hide();
         f->addRow(new QLabel("Время в часовом поясе устройства: "+QString::fromUtf8(QTimeZone::systemTimeZoneId()),d));
         auto *start=new QDateTimeEdit(existing?timestamp(str(e,"started_at")).toLocalTime():QDateTime::currentDateTime().addSecs(-3600),d);
         auto *end=new QDateTimeEdit(existing?timestamp(str(e,"ended_at")).toLocalTime():QDateTime::currentDateTime(),d);
         for(auto *field:{start,end}){field->setDisplayFormat("dd.MM.yyyy HH:mm:ss");field->setCalendarPopup(true);}
         f->addRow("Начало",start);f->addRow("Окончание",end);
         auto *b=new QDialogButtonBox(QDialogButtonBox::Save|QDialogButtonBox::Cancel,d);f->addRow(b);connect(b,&QDialogButtonBox::rejected,d,&QDialog::reject);
+        b->button(QDialogButtonBox::Save)->setText("Сохранить");
+        b->button(QDialogButtonBox::Cancel)->setText("Отмена");
         QString path=existing?"/time-entries/"+str(e,"id"):"/time-entries";
         if(existing){auto *del=b->addButton("Удалить",QDialogButtonBox::DestructiveRole);connect(del,&QPushButton::clicked,d,[=, this]{remove(path,d);});}
         connect(b,&QDialogButtonBox::accepted,d,[=, this]{

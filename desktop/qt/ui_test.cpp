@@ -34,6 +34,14 @@ private slots:
         w.taskTable->selectRow(0);w.timer("pause");QTRY_VERIFY(!w.loading&&w.active.isEmpty());QVERIFY(w.tasks.first().toObject()["is_paused"].toBool());
         w.taskTable->selectRow(0);w.timer("start");QTRY_VERIFY(!w.loading&&!w.active.isEmpty());
         w.taskTable->selectRow(0);w.timer("stop");QTRY_VERIFY(!w.loading&&w.active.isEmpty());
+        w.taskTable->selectRow(0);
+        w.edit(true,true);
+        dialog=w.findChildren<QDialog*>().last();
+        QVERIFY(dialog->findChildren<QComboBox*>().isEmpty());
+        auto *editButtons=dialog->findChild<QDialogButtonBox*>();
+        QCOMPARE(editButtons->button(QDialogButtonBox::Save)->text(),QString("Сохранить"));
+        editButtons->button(QDialogButtonBox::Cancel)->click();
+        QTRY_VERIFY(w.findChildren<QDialog*>().isEmpty());
         w.tabs->setCurrentIndex(2);QTRY_VERIFY(w.historyTable->rowCount()>0);
         w.editEntry(false);save();QTRY_VERIFY(w.findChildren<QDialog*>().isEmpty());QTRY_VERIFY(!w.loading);
         w.tabs->setCurrentIndex(3);QTRY_VERIFY(!w.report.isEmpty());QCOMPARE(w.reportTable->rowCount(),1);
