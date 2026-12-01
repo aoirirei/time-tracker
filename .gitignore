@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.DS_Store
+build/
+cmake-build-*/
+.cache/
+
+__pycache__/
+
+*.py[cod]
+
+uploads/
+
+.vscode
+# macOS application bundles
+dist/
