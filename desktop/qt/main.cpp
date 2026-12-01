@@ -416,6 +416,10 @@ int main(int argc,char **argv) {
     QString url=qEnvironmentVariable("TRACKER_API_URL");
     if(url.isEmpty()){QFile config(QCoreApplication::applicationDirPath()+"/../Resources/api-url.txt");if(config.open(QIODevice::ReadOnly))url=QString::fromUtf8(config.readAll()).trimmed();}
     if(url.isEmpty())url="http://127.0.0.1:8080";
+#ifdef MINUTA_DOCKER_DESKTOP
+    url = "http://api:8080";
+#else
     QUrl parsed(url);if(parsed.scheme()!="http" || !(parsed.host()=="localhost"||parsed.host()=="127.0.0.1"||parsed.host()=="::1") || !parsed.userInfo().isEmpty()) {QMessageBox::critical(nullptr,"Адрес API","Используйте локальный HTTP API, например http://127.0.0.1:8080");return 1;}
+#endif
     Window window(url);window.show();return app.exec();
 }

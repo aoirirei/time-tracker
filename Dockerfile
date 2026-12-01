@@ -34,6 +34,30 @@ ENV TEST_DB_MODE=direct \
 USER tracker
 ENTRYPOINT ["python3", "-u", "/app/tests/integration.py"]
 
+FROM debian:bookworm-slim AS desktop-builder
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential cmake qt6-base-dev \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY desktop/qt/ desktop/qt/
+RUN cmake -S desktop/qt -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+    -DCMAKE_CXX_FLAGS=-DMINUTA_DOCKER_DESKTOP \
+    && cmake --build build --parallel 2
+
+FROM debian:bookworm-slim AS desktop
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl fonts-dejavu-core libqt6widgets6 libqt6network6 qt6-qpa-plugins \
+    novnc websockify openbox x11-utils x11vnc xvfb tzdata \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10001 tracker
+COPY --from=desktop-builder /src/build/Minuta /usr/local/bin/Minuta
+COPY desktop/docker/start.sh /usr/local/bin/start-desktop
+USER tracker
+WORKDIR /home/tracker
+ENV DISPLAY=:99 TZ=Europe/Moscow
+EXPOSE 6080
+ENTRYPOINT ["bash", "/usr/local/bin/start-desktop"]
+
 # Последняя стадия — обычный API-образ (docker build .).
 FROM runtime-base AS api
 EXPOSE 8080

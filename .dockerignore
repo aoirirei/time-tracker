@@ -3,6 +3,8 @@
 .env.*
 !.env.example
 build
+dist
+output
 cmake-build-*
 uploads
 .vscode
