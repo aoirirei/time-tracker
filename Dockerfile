@@ -58,6 +58,16 @@ ENV DISPLAY=:99 TZ=Europe/Moscow
 EXPOSE 6080
 ENTRYPOINT ["bash", "/usr/local/bin/start-desktop"]
 
+FROM builder AS checks
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgtest-dev gcovr postgresql-client && rm -rf /var/lib/apt/lists/*
+COPY tests/ tests/
+COPY database/init.sql database/init.sql
+RUN cmake -S backend -B build -DTRACKER_TESTS=ON -DTRACKER_COVERAGE=ON \
+    && cmake --build build --parallel 2
+ENV TEST_DB_MODE=direct PYTHONDONTWRITEBYTECODE=1
+ENTRYPOINT ["sh", "tests/check.sh"]
+
 # Последняя стадия — обычный API-образ (docker build .).
 FROM runtime-base AS api
 EXPOSE 8080

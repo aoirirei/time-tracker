@@ -1,16 +1,10 @@
+#include "TimerRules.h"
 #include "TimerService.h"
 #include "TimeFilters.h"
 #include <drogon/drogon.h>
 #include <limits>
 
 namespace time_tracker {
-namespace {
-void validRange(const std::string& start,const std::string& end,const std::string& now) {
-    const auto a=timestampMicros(start), b=timestampMicros(end);
-    if (b<=a) throw ApiError(drogon::k400BadRequest,"ended_at must be later than started_at");
-    if (b>timestampMicros(now)) throw ApiError(drogon::k400BadRequest,"Manual entries must not be in the future");
-}
-}
 Json::Value TimerService::control(const std::string& owner,const std::string& operation,const Json::Value& body) const {
     allowedFields(body,{"task_id"});
     const auto id=textField(body,"task_id"); checkUuid(id);
@@ -21,10 +15,7 @@ Json::Value TimerService::control(const std::string& owner,const std::string& op
         auto active=entries_.active(db,owner);
         const bool isPaused=task["is_paused"].asBool();
         if (operation=="start" || operation=="resume") {
-            if (task["is_completed"].asBool()) throw ApiError(drogon::k409Conflict,"Task is completed");
-            if (!active.isNull()) throw ApiError(drogon::k409Conflict,"User already has an active timer");
-            if ((operation=="resume")!=isPaused)
-                throw ApiError(drogon::k409Conflict,isPaused ? "Use resume for a paused task" : "Task is not paused");
+            validateStart(operation=="resume", isPaused, task["is_completed"].asBool(), !active.isNull());
             const auto now=entries_.now(db);
             if (entries_.overlaps(db,owner,now,"")) throw ApiError(drogon::k409Conflict,"Time interval overlaps existing work");
             auto result=entries_.insert(db,owner,taskId,now,"");

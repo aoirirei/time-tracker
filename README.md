@@ -78,7 +78,7 @@ Qt-сборки, затем открывает окно. После измене
 ```sh
 cmake -S desktop/qt -B build/qt-tests -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" -DBUILD_TESTING=ON
 cmake --build build/qt-tests --parallel 2
-python3 desktop/qt/test_ui.py build/qt-tests/minuta-ui-test
+ctest --test-dir build/qt-tests --output-on-failure --no-tests=error
 ```
 
 Тест использует изолированный HTTP stub, проверяет вход, создание проекта и
@@ -153,6 +153,31 @@ docker compose --profile desktop stop desktop api db
 BACKEND_HOST для API Compose задаёт самостоятельно; host-настройки в .env
 остаются пригодны для локального запуска без Docker.
 Данные пользователей и проектов хранятся в томе `postgres_data` между запусками.
+
+## Проверка через CTest
+
+[План](docs/TestPlan.md) · [Тест-кейсы](docs/TestCases.md) · [Отчёт](docs/TestReport.md)
+
+Из корня проекта запустите модульные тесты GoogleTest, интеграционные проверки API и сбор покрытия. Нужен Docker Compose. Используется отдельная тестовая БД, рабочий файл .env не требуется.
+
+```sh
+mkdir -p build/reports
+docker compose --env-file .env.example -f compose.yaml -f compose.check.yaml run --rm --build tests
+docker compose --env-file .env.example stop test-db
+```
+
+Для проверки клиента на macOS с Qt из Homebrew и Python 3 выполните следующие команды. В Linux с системным Qt 6 и Qt Test уберите параметр CMAKE_PREFIX_PATH.
+
+```sh
+mkdir -p build/reports
+cmake -S desktop/qt -B build/qt-ctest -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" -DBUILD_TESTING=ON
+cmake --build build/qt-ctest --parallel 2
+ctest --test-dir build/qt-ctest --no-tests=error --output-on-failure --output-junit "$PWD/build/reports/ui.xml"
+```
+
+Откройте build/reports/index.html в браузере для просмотра покрытия сервера по файлам и строкам. Для переноса отчёта сохраните всю папку. В ней также находятся coverage.xml в формате Cobertura и результаты CTest в формате JUnit (api.xml и ui.xml).
+
+[GitHub Actions](.github/workflows/tests.yml) запускает обе группы при push и pull request, поддерживает ручной запуск и сохраняет результаты в артефактах backend-reports и desktop-reports.
 
 ## Тесты в Docker
 

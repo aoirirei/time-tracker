@@ -50,3 +50,11 @@ target_link_libraries(time_tracker_backend PRIVATE drogon jwt-cpp::jwt-cpp ${SOD
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(time_tracker_backend PRIVATE -Wall -Wextra -Wpedantic)
 endif()
+
+# Drogon disables BUILD_TESTING globally. Keep application tests independent.
+option(TRACKER_TESTS "Build application tests" OFF)
+option(TRACKER_COVERAGE "Instrument backend for gcov" OFF)
+if(TRACKER_TESTS)
+    enable_testing()
+    add_subdirectory(../tests "${CMAKE_BINARY_DIR}/tracker-tests")
+endif()

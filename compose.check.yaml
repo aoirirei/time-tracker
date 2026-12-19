@@ -1,0 +1,6 @@
+services:
+  tests:
+    build:
+      target: checks
+    volumes:
+      - ./build/reports:/reports

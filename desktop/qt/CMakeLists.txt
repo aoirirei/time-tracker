@@ -12,4 +12,8 @@ if(BUILD_TESTING)
   set(CMAKE_AUTOMOC ON)
   qt_add_executable(minuta-ui-test ui_test.cpp)
   target_link_libraries(minuta-ui-test PRIVATE Qt6::Widgets Qt6::Network Qt6::Test)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)
+  add_test(NAME ui.workflows COMMAND Python3::Interpreter
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_ui.py" $<TARGET_FILE:minuta-ui-test>)
+  set_tests_properties(ui.workflows PROPERTIES LABELS ui TIMEOUT 60)
 endif()
